@@ -1,0 +1,65 @@
+services:
+
+  broker:
+    image: eclipse-mosquitto:2
+    container_name: smarthome-broker
+    command: mosquitto -c /mosquitto-no-auth.conf
+    ports:
+      - "1883:1883"
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "localhost", "-t", "healthcheck", "-m", "ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  lamp:
+    build: .
+    container_name: smarthome-lamp
+    command: python devices/lamp.py
+    environment:
+      MQTT_BROKER: broker
+      MQTT_PORT: 1883
+      ROOM: chambre
+      DEVICE_ID: lamp_01
+    depends_on:
+      broker:
+        condition: service_healthy
+
+  thermostat:
+    build: .
+    container_name: smarthome-thermostat
+    command: python devices/thermostat.py
+    environment:
+      MQTT_BROKER: broker
+      MQTT_PORT: 1883
+      ROOM: chambre
+      DEVICE_ID: thermostat_01
+    depends_on:
+      broker:
+        condition: service_healthy
+
+  motion:
+    build: .
+    container_name: smarthome-motion
+    command: python devices/motion.py
+    environment:
+      MQTT_BROKER: broker
+      MQTT_PORT: 1883
+      ROOM: chambre
+      DEVICE_ID: motion_01
+    depends_on:
+      broker:
+        condition: service_healthy
+
+  door:
+    build: .
+    container_name: smarthome-door
+    command: python devices/door.py
+    environment:
+      MQTT_BROKER: broker
+      MQTT_PORT: 1883
+      ROOM: chambre
+      DEVICE_ID: door_01
+    depends_on:
+      broker:
+        condition: service_healthy
