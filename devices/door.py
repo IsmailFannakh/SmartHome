@@ -1,7 +1,5 @@
 
 import json
-import time
-import random
 import os
 from datetime import datetime, timezone
 
@@ -19,6 +17,7 @@ ROOM = os.getenv("ROOM", "chambre")
 
 STATE_TOPIC = f"home/{ROOM}/door/state"
 EVENT_TOPIC = f"home/{ROOM}/door/event"
+CMD_TOPIC = f"home/{ROOM}/door/cmd"
 
 # Initial state
 door_open = False
@@ -33,12 +32,7 @@ def publish_state(client):
         }
     }
 
-    result = client.publish(STATE_TOPIC, json.dumps(message))
-
-    if result.rc == mqtt.MQTT_ERR_SUCCESS:
-        print("State published successfully!")
-    else:
-        print("Failed to publish state:", result.rc)
+    client.publish(STATE_TOPIC, json.dumps(message), qos=1)
     print("Published state:", message)
 
 
@@ -50,33 +44,54 @@ def publish_event(client):
         "value": door_open
     }
 
-    client.publish(EVENT_TOPIC, json.dumps(message))
+    client.publish(EVENT_TOPIC, json.dumps(message), qos=1)
     print("Published event:", message)
 
 
 def on_connect(client, userdata, flags, reason_code, properties):
     if reason_code == 0:
         print("Connected to MQTT Broker!")
+
+        result, mid = client.subscribe(CMD_TOPIC, qos=1)
+        print("Subscribed to:", CMD_TOPIC)
+
         publish_state(client)
     else:
         print("Connection failed:", reason_code)
 
 
-def simulate_door(client):
+def on_message(client, userdata, msg):
     global door_open
 
-    new_state = random.choice([True, False])
+    try:
+        command_data = json.loads(msg.payload.decode("utf-8"))
 
-    if new_state != door_open:
-        door_open = new_state
+        if not isinstance(command_data, dict):
+            raise ValueError("Command must be a JSON object")
 
-        print(
-            "Door is OPEN!" if door_open
-            else "Door is CLOSED!"
-        )
+        if command_data.get("device_id") != DEVICE_ID:
+            raise ValueError("Wrong device_id")
 
-        publish_event(client)
-        publish_state(client)
+        if command_data.get("command") != "set_open":
+            raise ValueError("Unsupported command")
+
+        value = command_data.get("value")
+
+        if not isinstance(value, bool):
+            raise ValueError("Value must be a boolean")
+
+        if value != door_open:
+            door_open = value
+
+            print("Door is OPEN!" if door_open else "Door is CLOSED!")
+
+            publish_event(client)
+            publish_state(client)
+        else:
+            print("Door already has this state.")
+
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
+        print("Invalid door command:", error)
 
 
 client = mqtt.Client(
@@ -85,22 +100,18 @@ client = mqtt.Client(
 )
 
 client.on_connect = on_connect
+client.on_message = on_message
 client.reconnect_delay_set(min_delay=1, max_delay=30)
 
-print("Connecting to MQTT Broker...")
+print("Connecting Door to MQTT Broker...")
 
 try:
     client.connect(BROKER, PORT, 60)
-    client.loop_start()
-
-    while True:
-        time.sleep(4)
-        simulate_door(client)
+    client.loop_forever()
 
 except KeyboardInterrupt:
     print("Stopping Door Sensor...")
 
 finally:
-    client.loop_stop()
     client.disconnect()
-    print("Door Sensor disconnected.")
+    print("Door disconnected.")
