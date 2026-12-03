@@ -2,7 +2,7 @@
 import os
 import json
 from datetime import datetime, timezone
-
+from edge_processing import process_edge_message
 import paho.mqtt.client as mqtt
 from dotenv import load_dotenv
 
@@ -174,8 +174,15 @@ def on_message(client, userdata, msg):
             indent=4,
             ensure_ascii=False
         ))
+        
+        # 8. Apply Edge Processing
+        normalized_message = process_edge_message(normalized_message)
 
-        # 8. Forward normalized message to Node-RED
+        if normalized_message is None:
+            print("Message filtered by Edge Processing.")
+            return
+
+        # 9. Forward processed message to Node-RED
         result = client.publish(
             PLATFORM_TOPIC,
             json.dumps(
@@ -186,14 +193,12 @@ def on_message(client, userdata, msg):
         )
 
         if result.rc == mqtt.MQTT_ERR_SUCCESS:
-
             print("Message forwarded to Node-RED!")
             print("Destination:", PLATFORM_TOPIC)
             print("QoS: 1")
-
         else:
-
             print("Failed to forward message:", result.rc)
+
 
     except (
         UnicodeDecodeError,
