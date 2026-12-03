@@ -3,3 +3,9 @@ venv/
 __pycache__/
 *.pyc
 .env
+
+# Mosquitto generated files
+mosquitto/data/*
+!mosquitto/data/.gitkeep
+mosquitto/log/*
+!mosquitto/log/.gitkeep
