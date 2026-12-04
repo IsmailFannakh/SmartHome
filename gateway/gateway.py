@@ -15,7 +15,8 @@ load_dotenv()
 
 BROKER = os.getenv("MQTT_BROKER", "localhost")
 PORT = int(os.getenv("MQTT_PORT", "1883"))
-
+MQTT_USERNAME = os.getenv("MQTT_GATEWAY_USERNAME")
+MQTT_PASSWORD = os.getenv("MQTT_GATEWAY_PASSWORD")
 GATEWAY_ID = "smart_home_gateway"
 
 # Topics received from devices
@@ -300,6 +301,10 @@ def on_message(client, userdata, msg):
 client = mqtt.Client(
     mqtt.CallbackAPIVersion.VERSION2,
     client_id=GATEWAY_ID
+)
+client.username_pw_set(
+    MQTT_USERNAME,
+    MQTT_PASSWORD
 )
 
 client.on_connect = on_connect

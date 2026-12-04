@@ -1,3 +1,4 @@
+
 services:
   broker:
     image: eclipse-mosquitto:2
@@ -9,8 +10,11 @@ services:
       - ./mosquitto/config:/mosquitto/config:ro
       - ./mosquitto/data:/mosquitto/data
       - ./mosquitto/log:/mosquitto/log
+    environment:
+      MQTT_HEALTH_USERNAME: ${MQTT_HEALTH_USERNAME}
+      MQTT_HEALTH_PASSWORD: ${MQTT_HEALTH_PASSWORD}
     healthcheck:
-      test: ["CMD", "mosquitto_pub", "-h", "localhost", "-t", "healthcheck", "-m", "ok"]
+      test: ["CMD-SHELL", "mosquitto_pub -h localhost -p 1883 -u \"$${MQTT_HEALTH_USERNAME}\" -P \"$${MQTT_HEALTH_PASSWORD}\" -t healthcheck -m ok"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -22,6 +26,8 @@ services:
     environment:
       MQTT_BROKER: broker
       MQTT_PORT: 1883
+      MQTT_USERNAME: ${MQTT_LAMP_USERNAME}
+      MQTT_PASSWORD: ${MQTT_LAMP_PASSWORD}
       ROOM: chambre
       DEVICE_ID: lamp_01
     depends_on:
@@ -35,6 +41,8 @@ services:
     environment:
       MQTT_BROKER: broker
       MQTT_PORT: 1883
+      MQTT_USERNAME: ${MQTT_THERMOSTAT_USERNAME}
+      MQTT_PASSWORD: ${MQTT_THERMOSTAT_PASSWORD}
       ROOM: chambre
       DEVICE_ID: thermostat_01
     depends_on:
@@ -48,6 +56,8 @@ services:
     environment:
       MQTT_BROKER: broker
       MQTT_PORT: 1883
+      MQTT_USERNAME: ${MQTT_MOTION_USERNAME}
+      MQTT_PASSWORD: ${MQTT_MOTION_PASSWORD}
       ROOM: chambre
       DEVICE_ID: motion_01
     depends_on:
@@ -61,6 +71,8 @@ services:
     environment:
       MQTT_BROKER: broker
       MQTT_PORT: 1883
+      MQTT_USERNAME: ${MQTT_DOOR_USERNAME}
+      MQTT_PASSWORD: ${MQTT_DOOR_PASSWORD}
       ROOM: chambre
       DEVICE_ID: door_01
     depends_on:

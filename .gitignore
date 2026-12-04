@@ -9,3 +9,9 @@ mosquitto/data/*
 !mosquitto/data/.gitkeep
 mosquitto/log/*
 !mosquitto/log/.gitkeep
+
+# MQTT credentials
+mosquitto/config/passwordfile
+
+# MQTT credentials
+mosquitto/config/passwordfile
