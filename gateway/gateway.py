@@ -33,7 +33,30 @@ DEVICE_COMMAND_TOPICS = {
     "lamp_01": "home/chambre/lamp/cmd",
     "door_01": "home/chambre/door/cmd"
 } 
+# Device Shadow configuration
+DEVICE_SHADOWS = {
+    "lamp_01": {
+        "topic": "home/chambre/lamp/shadow",
+        "property": "power",
+        "command": "set_power"
+    },
+    "door_01": {
+        "topic": "home/chambre/door/shadow",
+        "property": "door_open",
+        "command": "set_open"
+    }
+}
 
+# In-memory shadow states
+SHADOW_STATE = {
+    device_id: {
+        "desired": {},
+        "reported": {},
+        "delta": {},
+        "status": "unknown"
+    }
+    for device_id in DEVICE_SHADOWS
+}
 # ==========================================
 # 2. CONNECTION TO MQTT BROKER
 # ==========================================
@@ -45,10 +68,12 @@ def on_connect(client, userdata, flags, reason_code, properties):
         print("Gateway connected to MQTT Broker!")
 
         result, mid = client.subscribe([
-        (STATE_TOPIC, 1),
-        (EVENT_TOPIC, 1),
-        (PLATFORM_COMMAND_TOPIC, 1)
-    ])
+    (STATE_TOPIC, 1),
+    (EVENT_TOPIC, 1),
+    (PLATFORM_COMMAND_TOPIC, 1),
+    ("home/chambre/lamp/shadow", 1),
+    ("home/chambre/door/shadow", 1)
+])
         print("Subscribe result:", result)
         print("Subscription MID:", mid)
 
@@ -64,45 +89,91 @@ def on_subscribe(client, userdata, mid, reason_code_list, properties):
 # ==========================================
 # 3. PLATFORM COMMAND HANDLING
 # ==========================================
+def update_device_shadow(client, device_id):
+
+    config = DEVICE_SHADOWS[device_id]
+    shadow = SHADOW_STATE[device_id]
+
+    desired = shadow["desired"]
+    reported = shadow["reported"]
+
+    delta = {
+        key: value
+        for key, value in desired.items()
+        if reported.get(key) != value
+    }
+
+    shadow["delta"] = delta
+
+    if not desired:
+        shadow["status"] = "unknown"
+    elif delta:
+        shadow["status"] = "pending"
+    else:
+        shadow["status"] = "synced"
+
+    document = {
+        "device_id": device_id,
+        "ts": datetime.now(timezone.utc).isoformat(),
+        "desired": desired,
+        "reported": reported,
+        "delta": delta,
+        "status": shadow["status"]
+    }
+
+    result = client.publish(
+        config["topic"],
+        json.dumps(document),
+        qos=1,
+        retain=True
+    )
+
+    if result.rc == mqtt.MQTT_ERR_SUCCESS:
+        print("Device Shadow updated:", device_id)
+        print(json.dumps(document, indent=4))
+    else:
+        print("Failed to publish Device Shadow:", result.rc)
 
 def handle_platform_command(client, msg):
 
     try:
-        # 1. Decode and parse JSON
         payload = msg.payload.decode("utf-8")
         command_data = json.loads(payload)
 
         if not isinstance(command_data, dict):
             raise ValueError("Command must be a JSON object")
 
-        # 2. Validate device_id
         device_id = command_data.get("device_id")
 
         if not isinstance(device_id, str) or not device_id.strip():
             raise ValueError("Missing or invalid device_id")
 
-        # 3. Validate target device
         target_topic = DEVICE_COMMAND_TOPICS.get(device_id)
 
         if target_topic is None:
             raise ValueError("Unknown or unauthorized target device")
 
-        # 4. Validate command name
+        config = DEVICE_SHADOWS[device_id]
+
         command = command_data.get("command")
 
-        allowed_commands = {
-            "lamp_01": "set_power",
-            "door_01": "set_open"
-        }
-
-        if command != allowed_commands.get(device_id):
+        if command != config["command"]:
             raise ValueError("Unsupported command")
 
         value = command_data.get("value")
+
         if not isinstance(value, bool):
             raise ValueError("Command value must be a boolean")
 
-        # 6. Forward validated command to device
+        # 1. Update desired state
+        SHADOW_STATE[device_id]["desired"] = {
+            config["property"]: value
+        }
+
+        # 2. Publish updated Device Shadow
+        update_device_shadow(client, device_id)
+
+        # 3. Forward command to the device
         result = client.publish(
             target_topic,
             json.dumps(command_data),
@@ -113,7 +184,7 @@ def handle_platform_command(client, msg):
             print("Command forwarded successfully!")
             print("Device:", device_id)
             print("Destination:", target_topic)
-            print("Value:", value)
+            print("Desired value:", value)
         else:
             print("Failed to forward command:", result.rc)
 
@@ -128,6 +199,31 @@ def handle_platform_command(client, msg):
     except Exception as error:
 
         print("Unexpected command handling error:", error)
+
+def update_reported_shadow(client, device_id, values):
+
+    if device_id not in DEVICE_SHADOWS:
+        return
+
+    config = DEVICE_SHADOWS[device_id]
+    property_name = config["property"]
+
+    if property_name not in values:
+        return
+
+    reported_value = values[property_name]
+
+    if not isinstance(reported_value, bool):
+        print("Invalid reported shadow value:", device_id)
+        return
+
+    SHADOW_STATE[device_id]["reported"] = {
+        property_name: reported_value
+    }
+
+    print("Reported state received:", device_id, reported_value)
+
+    update_device_shadow(client, device_id)
 
 # ==========================================
 # 3. MESSAGE NORMALIZATION
@@ -165,16 +261,52 @@ def normalize_message(message_type, data, source_topic):
 # 4. MESSAGE RECEPTION AND VALIDATION
 # ==========================================
 
-def on_message(client, userdata, msg):
-
+def on_message(client, userdata, msg):	
     print("\nMessage received!")
     print("Topic:", msg.topic)
+
+    # Restore retained Device Shadow messages
+    shadow_topics = {
+        config["topic"]: device_id
+        for device_id, config in DEVICE_SHADOWS.items()
+    }
+
+    if msg.topic in shadow_topics:
+        try:
+            shadow_data = json.loads(msg.payload.decode("utf-8"))
+            device_id = shadow_topics[msg.topic]
+
+            if not isinstance(shadow_data, dict):
+                raise ValueError("Shadow must be a JSON object")
+
+            if shadow_data.get("device_id") != device_id:
+                raise ValueError("Shadow device_id mismatch")
+
+            for key in ("desired", "reported", "delta"):
+                value = shadow_data.get(key, {})
+
+                if not isinstance(value, dict):
+                    raise ValueError("Invalid Shadow field: " + key)
+
+                SHADOW_STATE[device_id][key] = value
+
+            status = shadow_data.get("status", "unknown")
+
+            if status not in ("unknown", "pending", "synced", "timeout"):
+                raise ValueError("Invalid Shadow status")
+
+            SHADOW_STATE[device_id]["status"] = status
+            print("Restored retained Shadow:", device_id)
+
+        except Exception as error:
+            print("Shadow restoration error:", error)
+
+        return
 
     # Handle commands coming from the platform
     if msg.topic == PLATFORM_COMMAND_TOPIC:
         handle_platform_command(client, msg)
         return
-
     try:
 
         # 1. Decode MQTT payload
@@ -209,15 +341,25 @@ def on_message(client, userdata, msg):
             data["ts"] = datetime.now(timezone.utc).isoformat()
 
         # 6. Validate according to topic type
+        
+	
         if msg.topic.endswith("/state"):
 
             if not isinstance(data.get("values"), dict):
-
                 raise ValueError(
                     "Invalid state: values must be a dictionary"
                 )
 
             message_type = "state"
+
+            # Update Device Shadow from actual device state
+            update_reported_shadow(
+                client,
+                data["device_id"],
+                data["values"]
+            )
+
+
 
         elif msg.topic.endswith("/event"):
 

@@ -21,6 +21,10 @@ topic read home/chambre/door/cmd
 
 # Gateway permissions
 user mqtt_gateway
+topic write home/chambre/lamp/shadow
+topic write home/chambre/door/shadow
+topic read home/chambre/lamp/shadow
+topic read home/chambre/door/shadow
 topic read home/+/+/state
 topic read home/+/+/event
 topic read home/gateway/command
