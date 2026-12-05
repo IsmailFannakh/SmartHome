@@ -1,26 +1,39 @@
 services:
 
+
+
   broker:
     image: eclipse-mosquitto:2
     container_name: smarthome-broker
-    command: mosquitto -c /mosquitto-no-auth.conf
+    command: mosquitto -c /mosquitto/config/mosquitto.conf
     ports:
       - "1883:1883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_logs:/mosquitto/log
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
     healthcheck:
-      test: ["CMD", "mosquitto_pub", "-h", "localhost", "-t", "healthcheck", "-m", "ok"]
+      test: ["CMD-SHELL", "mosquitto_pub -h localhost -t healthcheck -m ok -u \"$$MQTT_USERNAME\" -P \"$$MQTT_PASSWORD\""]
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
 
   lamp:
     build: .
     container_name: smarthome-lamp
     command: python devices/lamp.py
     environment:
-      MQTT_BROKER: broker
-      MQTT_PORT: 1883
-      ROOM: chambre
+      MQTT_BROKER: ${MQTT_BROKER:-broker}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      ROOM: ${ROOM:-chambre}
       DEVICE_ID: lamp_01
+      MQTT_USERNAME: ${MQTT_USERNAME}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
     depends_on:
       broker:
         condition: service_healthy
@@ -30,9 +43,11 @@ services:
     container_name: smarthome-thermostat
     command: python devices/thermostat.py
     environment:
-      MQTT_BROKER: broker
-      MQTT_PORT: 1883
-      ROOM: chambre
+      MQTT_USERNAME: ${MQTT_USERNAME}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+      MQTT_BROKER: ${MQTT_BROKER:-broker}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      ROOM: ${ROOM:-chambre}
       DEVICE_ID: thermostat_01
     depends_on:
       broker:
@@ -43,9 +58,11 @@ services:
     container_name: smarthome-motion
     command: python devices/motion.py
     environment:
-      MQTT_BROKER: broker
-      MQTT_PORT: 1883
-      ROOM: chambre
+      MQTT_USERNAME: ${MQTT_USERNAME}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+      MQTT_BROKER: ${MQTT_BROKER:-broker}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      ROOM: ${ROOM:-chambre}
       DEVICE_ID: motion_01
     depends_on:
       broker:
@@ -56,10 +73,41 @@ services:
     container_name: smarthome-door
     command: python devices/door.py
     environment:
-      MQTT_BROKER: broker
-      MQTT_PORT: 1883
-      ROOM: chambre
+      MQTT_USERNAME: ${MQTT_USERNAME}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+      MQTT_BROKER: ${MQTT_BROKER:-broker}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      ROOM: ${ROOM:-chambre}
       DEVICE_ID: door_01
     depends_on:
       broker:
         condition: service_healthy
+
+
+
+  node-red:
+    build:
+      context: ./node-red
+      dockerfile: Dockerfile
+    image: smarthome-node-red:local
+    container_name: smarthome-node-red
+    ports:
+      - "1880:1880"
+    volumes:
+      - node_red_data:/data
+    depends_on:
+      broker:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - default
+
+
+volumes:
+  mosquitto_data:
+  mosquitto_logs:
+  node_red_data:
+
+networks:
+  smarthome:
+    driver: bridge

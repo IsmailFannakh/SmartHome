@@ -1,0 +1,553 @@
+[
+    {
+        "id": "f6f2187d.f17ca8",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "3a91094327284676",
+        "type": "tab",
+        "label": "Flux 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "64b3d7af35382bc7",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "broker",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "a097039448e054ec",
+        "type": "ui-base",
+        "name": "My Dashboard",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "788960015cb8651d",
+        "type": "ui-theme",
+        "name": "Smarthome Theme",
+        "colors": {
+            "surface": "#1e293b",
+            "primary": "#38bdf8",
+            "bgPage": "#0f172a",
+            "groupBg": "#1e293b",
+            "groupOutline": "#334155"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "16px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "b995a136c11e64e5",
+        "type": "ui-page",
+        "name": "Page 1",
+        "ui": "a097039448e054ec",
+        "path": "/page1",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "788960015cb8651d",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "tabs": [],
+        "untabbedGroups": "tabs",
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "fa2515e4389a8b72",
+        "type": "ui-group",
+        "name": "Etat des appareils",
+        "page": "9ac647d66c70201d",
+        "width": 6,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "9ac647d66c70201d",
+        "type": "ui-page",
+        "name": "SmartHome",
+        "ui": "a097039448e054ec",
+        "path": "/page2",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "788960015cb8651d",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "tabs": [],
+        "untabbedGroups": "tabs",
+        "order": 2,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "8c0bed99d2c15791",
+        "type": "ui-group",
+        "name": "Commandes des appareils",
+        "page": "9ac647d66c70201d",
+        "width": 6,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "3cc11d24.ff01a2",
+        "type": "comment",
+        "z": "f6f2187d.f17ca8",
+        "name": "WARNING: please check you have started this container with a volume that is mounted to /data\\n otherwise any flow changes are lost when you redeploy or upgrade the container\\n (e.g. upgrade to a more recent node-red docker image).\\n  If you are using named volumes you can ignore this warning.\\n Double click or see info side panel to learn how to start Node-RED in Docker to save your work",
+        "info": "\nTo start docker with a bind mount volume (-v option), for example:\n\n```\ndocker run -it -p 1880:1880 -v /home/user/node_red_data:/data --name mynodered nodered/node-red\n```\n\nwhere `/home/user/node_red_data` is a directory on your host machine where you want to store your flows.\n\nIf you do not do this then you can experiment and redploy flows, but if you restart or upgrade the container the flows will be disconnected and lost. \n\nThey will still exist in a hidden data volume, which can be recovered using standard docker techniques, but that is much more complex than just starting with a named volume as described above.",
+        "x": 350,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "f44d4a0ae521aba8",
+        "type": "mqtt in",
+        "z": "f6f2187d.f17ca8",
+        "name": "Recieve Device States",
+        "topic": "home/+/+/state",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "64b3d7af35382bc7",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 160,
+        "y": 200,
+        "wires": [
+            [
+                "42fbed30280d288a",
+                "12325973a1826c26",
+                "4cc310831ead0b69"
+            ]
+        ]
+    },
+    {
+        "id": "42fbed30280d288a",
+        "type": "debug",
+        "z": "f6f2187d.f17ca8",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 580,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "12325973a1826c26",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "Traitement des données MQTT",
+        "func": "msg.payload = JSON.stringify(msg.payload);\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 240,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "4cc310831ead0b69",
+        "type": "switch",
+        "z": "f6f2187d.f17ca8",
+        "name": "Séparation des appareils",
+        "property": "topic",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "cont",
+                "v": "/lamp/state",
+                "vt": "str"
+            },
+            {
+                "t": "cont",
+                "v": "/thermostat/state",
+                "vt": "str"
+            },
+            {
+                "t": "cont",
+                "v": "/door/state",
+                "vt": "str"
+            },
+            {
+                "t": "cont",
+                "v": "/motion/state",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 4,
+        "x": 410,
+        "y": 320,
+        "wires": [
+            [
+                "0d5b1bdb4927cdf2"
+            ],
+            [
+                "ba06dc1368209cc7"
+            ],
+            [
+                "343ffb3552bf7e9d"
+            ],
+            [
+                "f9f4c99db450f61c"
+            ]
+        ]
+    },
+    {
+        "id": "0d5b1bdb4927cdf2",
+        "type": "ui-text",
+        "z": "f6f2187d.f17ca8",
+        "group": "fa2515e4389a8b72",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "name": "Lampe",
+        "label": "Etat de la lampe",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload.values.power ? \"Allumée\" : \"Éteinte\"",
+        "valueType": "jsonata",
+        "x": 710,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "ba06dc1368209cc7",
+        "type": "ui-text",
+        "z": "f6f2187d.f17ca8",
+        "group": "fa2515e4389a8b72",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "name": "thermostat",
+        "label": "Tempétrature (°C)",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload.values.temperature",
+        "valueType": "msg",
+        "x": 730,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "343ffb3552bf7e9d",
+        "type": "ui-text",
+        "z": "f6f2187d.f17ca8",
+        "group": "fa2515e4389a8b72",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "porte",
+        "label": "Etat de la porte",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload.values.door_open ? \"Ouverte\" : \"Fermée\"",
+        "valueType": "jsonata",
+        "x": 710,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "f9f4c99db450f61c",
+        "type": "ui-text",
+        "z": "f6f2187d.f17ca8",
+        "group": "fa2515e4389a8b72",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "name": "mouvement",
+        "label": "Détection de mouvement ",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload.values.motion_detected ? \"Mouvement détecté\" : \"Aucun mouvement\"",
+        "valueType": "jsonata",
+        "x": 730,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "66b2015102fa35e1",
+        "type": "ui-switch",
+        "z": "f6f2187d.f17ca8",
+        "name": "Commande lampe",
+        "label": "Allumer / Eteindre",
+        "group": "8c0bed99d2c15791",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "decouple": false,
+        "topic": "topic",
+        "topicType": "msg",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": "true",
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "false",
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "x": 210,
+        "y": 560,
+        "wires": [
+            [
+                "6d180e6996e0577e"
+            ]
+        ]
+    },
+    {
+        "id": "6d180e6996e0577e",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "préparer commande lampe",
+        "func": "msg.payload = JSON.stringify({\n    device_id: \"lamp_01\",\n    command: \"set_power\",\n    value: msg.payload\n});\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 560,
+        "wires": [
+            [
+                "16913261aa36bd42"
+            ]
+        ]
+    },
+    {
+        "id": "16913261aa36bd42",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "Envoie commande lampe",
+        "topic": "home/chambre/lamp/cmd",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "64b3d7af35382bc7",
+        "x": 850,
+        "y": 560,
+        "wires": []
+    },
+    {
+        "id": "8e767abf5316276c",
+        "type": "ui-slider",
+        "z": "f6f2187d.f17ca8",
+        "group": "8c0bed99d2c15791",
+        "name": "Commande thermostat",
+        "label": "Température souhaitée (C°)",
+        "tooltip": "",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "outs": "all",
+        "topic": "topic",
+        "topicType": "msg",
+        "thumbLabel": "true",
+        "showTicks": "always",
+        "min": "10",
+        "max": "30",
+        "step": 1,
+        "className": "",
+        "iconPrepend": "",
+        "iconAppend": "",
+        "color": "",
+        "colorTrack": "",
+        "colorThumb": "",
+        "showTextField": false,
+        "x": 220,
+        "y": 620,
+        "wires": [
+            [
+                "75385588d984f21d"
+            ]
+        ]
+    },
+    {
+        "id": "75385588d984f21d",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "préparer commande thermostat",
+        "func": "msg.payload = JSON.stringify({\n    device_id: \"thermostat_01\",\n    command: \"set_target\",\n    value: Number(msg.payload)\n});\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 530,
+        "y": 620,
+        "wires": [
+            [
+                "f52f49d1a6cbc714"
+            ]
+        ]
+    },
+    {
+        "id": "f52f49d1a6cbc714",
+        "type": "mqtt out",
+        "z": "f6f2187d.f17ca8",
+        "name": "Envoie commande thermostat",
+        "topic": "home/chambre/thermostat/cmd",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "64b3d7af35382bc7",
+        "x": 850,
+        "y": 620,
+        "wires": []
+    }
+]
