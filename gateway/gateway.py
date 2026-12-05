@@ -1,4 +1,4 @@
-
+﻿
 import os
 import json
 from datetime import datetime, timezone
@@ -458,8 +458,6 @@ client.reconnect_delay_set(
     min_delay=1,
     max_delay=30
 )
-
-
 # ==========================================
 # 6. GATEWAY STARTUP
 # ==========================================
@@ -468,17 +466,16 @@ print("Connecting Gateway to MQTT Broker...")
 
 try:
 
-    client.connect(BROKER, PORT, 60)
+    # Start connection asynchronously
+    client.connect_async(BROKER, PORT, 60)
 
-    client.loop_forever()
+    # Keep running and retry the initial connection
+    # with exponential backoff
+    client.loop_forever(retry_first_connection=True)
 
 except KeyboardInterrupt:
 
     print("\nStopping Gateway...")
-
-except OSError as error:
-
-    print("MQTT connection error:", error)
 
 finally:
 
