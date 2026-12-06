@@ -9,3 +9,11 @@ database/*.db
 .idea/
 .DS_Store
 Thumbs.db
+mosquitto/config/passwd
+
+# Node-RED
+node_modules/
+*_cred.json
+*_cred.json.backup
+.config.runtime.json
+.config.runtime.json.backup
