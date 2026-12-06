@@ -19,6 +19,9 @@ MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
 DEVICE_ID = os.getenv("DEVICE_ID", "thermostat_01")
 ROOM = os.getenv("ROOM", "salon")
 
+MQTT_USERNAME = os.getenv("MQTT_USERNAME")
+MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
+
 CMD_TOPIC = f"home/{ROOM}/thermostat/cmd"
 STATE_TOPIC = f"home/{ROOM}/thermostat/state"
 
@@ -136,6 +139,7 @@ client.reconnect_delay_set(
 print("Connecting to MQTT Broker...")
 
 try:
+    client.username_pw_set(MQTT_USERNAME, MQTT_PASSWORD)
     client.connect(BROKER, PORT, 60)
     client.loop_start()
 

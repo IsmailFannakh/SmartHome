@@ -14,10 +14,13 @@ services:
       MQTT_HEALTH_USERNAME: ${MQTT_HEALTH_USERNAME}
       MQTT_HEALTH_PASSWORD: ${MQTT_HEALTH_PASSWORD}
     healthcheck:
-      test: ["CMD-SHELL", "mosquitto_pub -h localhost -p 1883 -u \"$${MQTT_HEALTH_USERNAME}\" -P \"$${MQTT_HEALTH_PASSWORD}\" -t healthcheck -m ok"]
+      test:
+        - CMD-SHELL
+        - mosquitto_pub -h localhost -p 1883 -u "$${MQTT_HEALTH_USERNAME}" -P "$${MQTT_HEALTH_PASSWORD}" -t healthcheck -m ok
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   lamp:
     build: .
@@ -78,3 +81,21 @@ services:
     depends_on:
       broker:
         condition: service_healthy
+
+  node-red:
+    build:
+      context: ./node-red
+      dockerfile: Dockerfile
+    image: smarthome-node-red:local
+    container_name: smarthome-node-red
+    ports:
+      - "1880:1880"
+    volumes:
+      - node_red_data:/data
+    depends_on:
+      broker:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  node_red_data:

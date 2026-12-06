@@ -8,6 +8,8 @@ from database.db_manager import initialize_database, save_data
 
 BROKER = os.getenv("MQTT_BROKER", "localhost")
 PORT = int(os.getenv("MQTT_PORT", "1883"))
+MQTT_USERNAME = os.getenv("MQTT_USERNAME")
+MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
 
 
 def on_connect(client, userdata, flags, reason_code, properties):
@@ -48,7 +50,7 @@ def start_mqtt():
     initialize_database()
 
     print("Connecting platform to MQTT broker...")
-
+    client.username_pw_set(MQTT_USERNAME, MQTT_PASSWORD)
     client.connect(BROKER, PORT, 60)
     client.loop_forever()
 

@@ -18,6 +18,9 @@ MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
 DEVICE_ID = os.getenv("DEVICE_ID", "door_01")
 ROOM = os.getenv("ROOM", "chambre")
 
+MQTT_USERNAME = os.getenv("MQTT_USERNAME")
+MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
+
 STATE_TOPIC = f"home/{ROOM}/door/state"
 EVENT_TOPIC = f"home/{ROOM}/door/event"
 CMD_TOPIC = f"home/{ROOM}/door/cmd"
@@ -113,6 +116,7 @@ client.reconnect_delay_set(min_delay=1, max_delay=30)
 print("Connecting Door to MQTT Broker...")
 
 try:
+    client.username_pw_set(MQTT_USERNAME, MQTT_PASSWORD)
     client.connect(BROKER, PORT, 60)
     client.loop_forever()
 
