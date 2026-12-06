@@ -11,7 +11,8 @@ load_dotenv()
 # MQTT Configuration from .env
 BROKER = os.getenv("MQTT_BROKER", "localhost")
 PORT = int(os.getenv("MQTT_PORT", "1883"))
-
+MQTT_USERNAME = os.getenv("MQTT_USERNAME")
+MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
 DEVICE_ID = os.getenv("DEVICE_ID", "lamp_01")
 ROOM = os.getenv("ROOM", "salon")
 
@@ -94,7 +95,10 @@ client = mqtt.Client(
     mqtt.CallbackAPIVersion.VERSION2,
     client_id=DEVICE_ID
 )
-
+client.username_pw_set(
+    MQTT_USERNAME,
+    MQTT_PASSWORD
+)
 
 client.on_connect = on_connect
 client.on_message = on_message

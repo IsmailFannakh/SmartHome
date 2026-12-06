@@ -13,6 +13,8 @@ load_dotenv()
 # MQTT configuration
 BROKER = os.getenv("MQTT_BROKER", "localhost")
 PORT = int(os.getenv("MQTT_PORT", "1883"))
+MQTT_USERNAME = os.getenv("MQTT_USERNAME")
+MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
 
 DEVICE_ID = os.getenv("DEVICE_ID", "motion_01")
 ROOM = os.getenv("ROOM", "chambre")
@@ -85,6 +87,10 @@ def simulate_motion(client):
 client = mqtt.Client(
     mqtt.CallbackAPIVersion.VERSION2,
     client_id=DEVICE_ID
+)
+client.username_pw_set(
+    MQTT_USERNAME,
+    MQTT_PASSWORD
 )
 
 client.on_connect = on_connect
