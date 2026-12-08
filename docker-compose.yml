@@ -13,7 +13,9 @@ services:
       MQTT_HEALTH_USERNAME: ${MQTT_HEALTH_USERNAME}
       MQTT_HEALTH_PASSWORD: ${MQTT_HEALTH_PASSWORD}
     healthcheck:
-      test: ["CMD-SHELL", "mosquitto_pub -h localhost -p 1883 -u \"$${MQTT_HEALTH_USERNAME}\" -P \"$${MQTT_HEALTH_PASSWORD}\" -t healthcheck -m ok"]
+      test:
+        - CMD-SHELL
+        - mosquitto_pub -h localhost -p 1883 -u "$${MQTT_HEALTH_USERNAME}" -P "$${MQTT_HEALTH_PASSWORD}" -t healthcheck -m ok
       interval: 5s
       timeout: 3s
       retries: 10
@@ -22,7 +24,7 @@ services:
   lamp:
     build: .
     container_name: smarthome-lamp
-    command: python devices/lamp.py
+    command: ["python", "devices/lamp.py"]
     environment:
       MQTT_BROKER: broker
       MQTT_PORT: 1883
@@ -38,7 +40,7 @@ services:
   thermostat:
     build: .
     container_name: smarthome-thermostat
-    command: python devices/thermostat.py
+    command: ["python", "devices/thermostat.py"]
     environment:
       MQTT_BROKER: broker
       MQTT_PORT: 1883
@@ -54,7 +56,7 @@ services:
   motion:
     build: .
     container_name: smarthome-motion
-    command: python devices/motion.py
+    command: ["python", "devices/motion.py"]
     environment:
       MQTT_BROKER: broker
       MQTT_PORT: 1883
@@ -70,7 +72,7 @@ services:
   door:
     build: .
     container_name: smarthome-door
-    command: python devices/door.py
+    command: ["python", "devices/door.py"]
     environment:
       MQTT_BROKER: broker
       MQTT_PORT: 1883
@@ -83,14 +85,62 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  gateway:
+    build: .
+    container_name: smarthome-gateway
+    command: ["python", "gateway/gateway.py"]
+    environment:
+      MQTT_BROKER: broker
+      MQTT_PORT: 1883
+      MQTT_GATEWAY_USERNAME: ${MQTT_GATEWAY_USERNAME}
+      MQTT_GATEWAY_PASSWORD: ${MQTT_GATEWAY_PASSWORD}
+    depends_on:
+      broker:
+        condition: service_healthy
+    restart: unless-stopped
+
+  platform:
+    build: .
+    container_name: smarthome-platform
+    command: ["python", "-m", "smarthome_platform.mqtt_handler"]
+    environment:
+      MQTT_BROKER: broker
+      MQTT_PORT: 1883
+      MQTT_USERNAME: ${MQTT_GATEWAY_USERNAME}
+      MQTT_PASSWORD: ${MQTT_GATEWAY_PASSWORD}
+    volumes:
+      - ./database:/app/database
+    depends_on:
+      broker:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build: .
+    container_name: smarthome-api
+    command:
+      - uvicorn
+      - smarthome_platform.api:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./database:/app/database
+    depends_on:
+      - platform
+    restart: unless-stopped
+
   node-red:
     build:
       context: ./node-red
       dockerfile: Dockerfile
     image: smarthome-node-red:local
-    container_name: smarthome-node-red
+    container_name: smarthome-node-red-project
     ports:
-      - "1880:1880"
+      - "1881:1880"
     volumes:
       - node_red_data:/data
     depends_on:
@@ -100,3 +150,5 @@ services:
 
 volumes:
   node_red_data:
+    external: true
+    name: smarthome_node_red_project_data

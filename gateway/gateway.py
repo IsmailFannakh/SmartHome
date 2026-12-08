@@ -1,4 +1,4 @@
-
+﻿
 import os
 import json
 from datetime import datetime, timezone
@@ -31,7 +31,8 @@ PLATFORM_COMMAND_TOPIC = "home/gateway/command"
 # Allowed device command destinations
 DEVICE_COMMAND_TOPICS = {
     "lamp_01": "home/chambre/lamp/cmd",
-    "door_01": "home/chambre/door/cmd"
+    "door_01": "home/chambre/door/cmd",
+    "thermostat_01": "home/chambre/thermostat/cmd"
 }
 # Device Shadow configuration
 DEVICE_SHADOWS = {
@@ -57,6 +58,22 @@ SHADOW_STATE = {
     }
     for device_id in DEVICE_SHADOWS
 }
+def normalize_message(message_type, data, source_topic):
+    return {
+        "gateway_id": GATEWAY_ID,
+        "device_id": data["device_id"],
+        "timestamp": data["ts"],
+        "message_type": message_type,
+        "data": (
+            data["values"]
+            if message_type == "state"
+            else {
+                "event": data["event"],
+                "value": data["value"]
+            }
+        ),
+        "source_topic": source_topic
+    }
 # ==========================================
 # 2. CONNECTION TO MQTT BROKER
 # ==========================================
@@ -89,6 +106,18 @@ def on_subscribe(client, userdata, mid, reason_code_list, properties):
 # ==========================================
 # 3. PLATFORM COMMAND HANDLING
 # ==========================================
+def update_reported_shadow(client, device_id, values):
+
+    if device_id not in DEVICE_SHADOWS:
+        return
+
+    config = DEVICE_SHADOWS[device_id]
+
+    SHADOW_STATE[device_id]["reported"] = {
+        config["property"]: values.get(config["property"])
+    }
+
+    update_device_shadow(client, device_id)
 def update_device_shadow(client, device_id):
 
     config = DEVICE_SHADOWS[device_id]
@@ -134,6 +163,7 @@ def update_device_shadow(client, device_id):
     else:
         print("Failed to publish Device Shadow:", result.rc)
 
+
 def handle_platform_command(client, msg):
 
     try:
@@ -153,27 +183,39 @@ def handle_platform_command(client, msg):
         if target_topic is None:
             raise ValueError("Unknown or unauthorized target device")
 
-        config = DEVICE_SHADOWS[device_id]
-
         command = command_data.get("command")
-
-        if command != config["command"]:
-            raise ValueError("Unsupported command")
-
         value = command_data.get("value")
 
-        if not isinstance(value, bool):
-            raise ValueError("Command value must be a boolean")
+        # Thermostat command: numeric target temperature
+        if device_id == "thermostat_01":
 
-        # 1. Update desired state
-        SHADOW_STATE[device_id]["desired"] = {
-            config["property"]: value
-        }
+            if command != "set_target":
+                raise ValueError("Unsupported thermostat command")
 
-        # 2. Publish updated Device Shadow
-        update_device_shadow(client, device_id)
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not 10 <= value <= 30
+            ):
+                raise ValueError("Target temperature must be between 10 and 30")
 
-        # 3. Forward command to the device
+        # Lamp and door commands: boolean + Device Shadow
+        else:
+            config = DEVICE_SHADOWS[device_id]
+
+            if command != config["command"]:
+                raise ValueError("Unsupported command")
+
+            if not isinstance(value, bool):
+                raise ValueError("Command value must be a boolean")
+
+            SHADOW_STATE[device_id]["desired"] = {
+                config["property"]: value
+            }
+
+            update_device_shadow(client, device_id)
+
+        # Forward command to device
         result = client.publish(
             target_topic,
             json.dumps(command_data),
@@ -184,77 +226,13 @@ def handle_platform_command(client, msg):
             print("Command forwarded successfully!")
             print("Device:", device_id)
             print("Destination:", target_topic)
-            print("Desired value:", value)
+            print("Value:", value)
         else:
             print("Failed to forward command:", result.rc)
 
-    except (
-        UnicodeDecodeError,
-        json.JSONDecodeError,
-        ValueError
-    ) as error:
-
+    except (ValueError, TypeError, KeyError, UnicodeDecodeError,
+            json.JSONDecodeError) as error:
         print("Invalid platform command:", error)
-
-    except Exception as error:
-
-        print("Unexpected command handling error:", error)
-
-def update_reported_shadow(client, device_id, values):
-
-    if device_id not in DEVICE_SHADOWS:
-        return
-
-    config = DEVICE_SHADOWS[device_id]
-    property_name = config["property"]
-
-    if property_name not in values:
-        return
-
-    reported_value = values[property_name]
-
-    if not isinstance(reported_value, bool):
-        print("Invalid reported shadow value:", device_id)
-        return
-
-    SHADOW_STATE[device_id]["reported"] = {
-        property_name: reported_value
-    }
-
-    print("Reported state received:", device_id, reported_value)
-
-    update_device_shadow(client, device_id)
-
-# ==========================================
-# 3. MESSAGE NORMALIZATION
-# ==========================================
-
-def normalize_message(message_type, data, source_topic):
-
-    if message_type == "state":
-
-        normalized_data = data["values"]
-
-    elif message_type == "event":
-
-        normalized_data = {
-            "event": data["event"],
-            "value": data["value"]
-        }
-
-    else:
-        raise ValueError("Unknown message type")
-
-    normalized_message = {
-        "gateway_id": GATEWAY_ID,
-        "device_id": data["device_id"],
-        "timestamp": data["ts"],
-        "message_type": message_type,
-        "data": normalized_data,
-        "source_topic": source_topic
-    }
-
-    return normalized_message
 
 
 # ==========================================

@@ -31,7 +31,7 @@ topic read home/gateway/command
 topic write home/gateway/normalized
 topic write home/chambre/lamp/cmd
 topic write home/chambre/door/cmd
-
+topic write home/chambre/thermostat/cmd
 # Node-RED permissions
 user mqtt_nodered
 topic read home/gateway/normalized
