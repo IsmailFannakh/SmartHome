@@ -1,0 +1,42 @@
+# Lamp permissions
+user mqtt_lamp
+topic write home/chambre/lamp/state
+topic read home/chambre/lamp/cmd
+
+# Thermostat permissions
+user mqtt_thermostat
+topic write home/chambre/thermostat/state
+topic read home/chambre/thermostat/cmd
+
+# Motion permissions
+user mqtt_motion
+topic write home/chambre/motion/state
+topic write home/chambre/motion/event
+
+# Door permissions
+user mqtt_door
+topic write home/chambre/door/state
+topic write home/chambre/door/event
+topic read home/chambre/door/cmd
+
+# Gateway permissions
+user mqtt_gateway
+topic write home/chambre/lamp/shadow
+topic write home/chambre/door/shadow
+topic read home/chambre/lamp/shadow
+topic read home/chambre/door/shadow
+topic read home/+/+/state
+topic read home/+/+/event
+topic read home/gateway/command
+topic write home/gateway/normalized
+topic write home/chambre/lamp/cmd
+topic write home/chambre/door/cmd
+
+# Node-RED permissions
+user mqtt_nodered
+topic read home/gateway/normalized
+topic write home/gateway/command
+
+# Healthcheck permissions
+user mqtt_health
+topic write healthcheck

@@ -1,15 +1,28 @@
+# Python
 .venv/
 .venv64/
 venv/
 __pycache__/
 *.py[cod]
-.env
-database/*.db
+*.pyc
+
+# IDE
 .vscode/
 .idea/
-.DS_Store
-Thumbs.db
+
+# Environment and secrets
+.env
 mosquitto/config/passwd
+mosquitto/config/passwordfile
+
+# Mosquitto runtime data and logs
+mosquitto/data/*
+!mosquitto/data/.gitkeep
+mosquitto/log/*
+!mosquitto/log/.gitkeep
+
+# Database
+database/*.db
 
 # Node-RED
 node_modules/
@@ -17,3 +30,7 @@ node_modules/
 *_cred.json.backup
 .config.runtime.json
 .config.runtime.json.backup
+
+# OS
+.DS_Store
+Thumbs.db

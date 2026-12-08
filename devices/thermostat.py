@@ -13,12 +13,11 @@ load_dotenv()
 # MQTT Configuration
 BROKER = os.getenv("MQTT_BROKER", "localhost")
 PORT = int(os.getenv("MQTT_PORT", "1883"))
-
-DEVICE_ID = os.getenv("DEVICE_ID", "thermostat_01")
-ROOM = os.getenv("ROOM", "salon")
-
 MQTT_USERNAME = os.getenv("MQTT_USERNAME")
 MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
+
+DEVICE_ID = os.getenv("DEVICE_ID", "thermostat_01")
+ROOM = os.getenv("ROOM", "chambre")
 
 CMD_TOPIC = f"home/{ROOM}/thermostat/cmd"
 STATE_TOPIC = f"home/{ROOM}/thermostat/state"
@@ -121,6 +120,11 @@ client = mqtt.Client(
     client_id=DEVICE_ID
 )
 
+client.username_pw_set(
+    MQTT_USERNAME,
+    MQTT_PASSWORD
+)
+
 client.on_connect = on_connect
 client.on_message = on_message
 
@@ -147,3 +151,4 @@ finally:
     client.loop_stop()
     client.disconnect()
     print("Thermostat disconnected.")
+
