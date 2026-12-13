@@ -16,6 +16,7 @@ __pycache__/
 # Mosquitto credentials
 mosquitto/config/passwd
 mosquitto/config/passwordfile
+mosquitto/config/passwordfile.backup
 
 # Mosquitto runtime data and logs
 mosquitto/data/*
@@ -36,3 +37,12 @@ node_modules/
 # OS
 .DS_Store
 Thumbs.db
+# Local backups - never commit
+backup-final-*/
+node-red-backup-*/
+flows-live-check.json
+
+# Temporary local copies
+docker-compose-before-final-backup.yml
+node-red/flows-before-final-backup.json
+node-red/flows-live-final.json

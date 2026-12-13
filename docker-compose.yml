@@ -150,5 +150,4 @@ services:
 
 volumes:
   node_red_data:
-    external: true
     name: smarthome_node_red_project_data

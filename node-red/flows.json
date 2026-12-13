@@ -123,22 +123,6 @@
         "disabled": "false"
     },
     {
-        "id": "fa2515e4389a8b72",
-        "type": "ui-group",
-        "name": "Etat des appareils",
-        "page": "9ac647d66c70201d",
-        "width": 6,
-        "height": 1,
-        "order": 1,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": ""
-    },
-    {
         "id": "9ac647d66c70201d",
         "type": "ui-page",
         "name": "SmartHome",
@@ -193,6 +177,38 @@
         "tab": ""
     },
     {
+        "id": "fa2515e4389a8b72",
+        "type": "ui-group",
+        "name": "Etat des appareils",
+        "page": "9ac647d66c70201d",
+        "width": 6,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "8b2317d10e65397f",
+        "type": "ui-group",
+        "name": "Commandes des appareils",
+        "page": "b995a136c11e64e5",
+        "width": 6,
+        "height": 1,
+        "order": -1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
         "id": "3cc11d24.ff01a2",
         "type": "comment",
         "z": "f6f2187d.f17ca8",
@@ -207,7 +223,7 @@
         "type": "mqtt in",
         "z": "f6f2187d.f17ca8",
         "name": "Recieve Device States",
-        "topic": "home/+/+/state",
+        "topic": "home/gateway/normalized",
         "qos": "0",
         "datatype": "auto-detect",
         "broker": "64b3d7af35382bc7",
@@ -247,7 +263,7 @@
         "type": "function",
         "z": "f6f2187d.f17ca8",
         "name": "Traitement des données MQTT",
-        "func": "msg.payload = JSON.stringify(msg.payload);\nreturn msg;",
+        "func": "const data = msg.payload;\n\n// Vérifier le message reçu\nif (!data || data.message_type !== \"state\") {\n    return null;\n}\n\nif (!data.device_id || !data.data) {\n    return null;\n}\n\n// Adapter le message normalisé du Gateway\nmsg.topic = data.source_topic;\n\nmsg.payload = {\n    device_id: data.device_id,\n    timestamp: data.timestamp,\n    values: data.data\n};\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -257,7 +273,11 @@
         "x": 550,
         "y": 240,
         "wires": [
-            []
+            [
+                "3611eceede808052",
+                "4cc310831ead0b69",
+                "23dd75d6288a3650"
+            ]
         ]
     },
     {
@@ -464,8 +484,8 @@
         "type": "mqtt out",
         "z": "f6f2187d.f17ca8",
         "name": "Envoie commande lampe",
-        "topic": "home/chambre/lamp/cmd",
-        "qos": "0",
+        "topic": "home/gateway/command",
+        "qos": "1",
         "retain": "false",
         "respTopic": "",
         "contentType": "",
@@ -537,8 +557,8 @@
         "type": "mqtt out",
         "z": "f6f2187d.f17ca8",
         "name": "Envoie commande thermostat",
-        "topic": "home/chambre/thermostat/cmd",
-        "qos": "0",
+        "topic": "home/gateway/command",
+        "qos": "1",
         "retain": "false",
         "respTopic": "",
         "contentType": "",
@@ -549,5 +569,93 @@
         "x": 850,
         "y": 620,
         "wires": []
+    },
+    {
+        "id": "3611eceede808052",
+        "type": "debug",
+        "z": "f6f2187d.f17ca8",
+        "name": "debug 2",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 760,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "945a2942c0fd2c6b",
+        "type": "ui-switch",
+        "z": "f6f2187d.f17ca8",
+        "name": "",
+        "label": "Mode Présence / Absence",
+        "group": "8c0bed99d2c15791",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "decouple": false,
+        "topic": "topic",
+        "topicType": "msg",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": "true",
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "false",
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "x": 450,
+        "y": 480,
+        "wires": [
+            [
+                "f93d4f97c4725eeb"
+            ]
+        ]
+    },
+    {
+        "id": "f93d4f97c4725eeb",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "Configurer le mode",
+        "func": "const presenceMode = msg.payload === true;\n\nflow.set(\"presenceMode\", presenceMode);\n\nnode.status({\n    fill: \"green\",\n    shape: \"dot\",\n    text: presenceMode ? \"Mode Présence\" : \"Mode Absence\"\n});\n\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 770,
+        "y": 500,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "23dd75d6288a3650",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "name": "Automatisation Présence / Absence",
+        "func": "const mode = flow.get(\"presenceMode\");\n\nconst data = msg.payload || {};\nconst values = data.values || {};\n\nlet lampValue = null;\n\n// Scenario 1: Mode Présence\nif (\n    mode === true &&\n    data.device_id === \"motion_01\" &&\n    typeof values.motion_detected === \"boolean\"\n) {\n    lampValue = values.motion_detected;\n}\n\n// Scenario 2: Mode Absence\nelse if (\n    mode === false &&\n    data.device_id === \"door_01\" &&\n    typeof values.door_open === \"boolean\"\n) {\n    lampValue = values.door_open;\n}\n\n// No automation action\nif (lampValue === null) {\n    return null;\n}\n\n// Send command through Gateway\nmsg.payload = JSON.stringify({\n    device_id: \"lamp_01\",\n    command: \"set_power\",\n    value: lampValue\n});\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 420,
+        "wires": [
+            [
+                "16913261aa36bd42"
+            ]
+        ]
     }
 ]
