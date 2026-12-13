@@ -2,223 +2,241 @@
 
 ## 1. Présentation du projet
 
-SmartHome est un projet IoT permettant de simuler, surveiller et contrôler les appareils connectés d'une maison intelligente à travers une interface centralisée.
+SmartHome est un projet IoT qui permet de simuler, surveiller et contrôler les appareils connectés d'une maison intelligente à travers une interface centralisée.
 
-Le système repose sur le protocole MQTT pour assurer la communication entre les appareils et utilise Docker Compose pour faciliter le déploiement des services.
+Les équipements communiquent à l'aide du protocole MQTT. Les messages sont reçus et traités par un MQTT Gateway, puis transmis à la plateforme pour leur stockage et leur consultation. Une interface Node-RED permet de visualiser les états des appareils et d'envoyer certaines commandes.
+
+Le déploiement des différents services est organisé avec Docker Compose.
 
 ## 2. Objectifs
 
 - Simuler des appareils IoT.
-- Collecter les données des capteurs en temps réel.
-- Contrôler les appareils à distance.
+- Collecter les données des capteurs.
+- Contrôler certains appareils à distance.
 - Centraliser les informations dans un tableau de bord.
-- Sécuriser les connexions MQTT par authentification.
-- Automatiser le déploiement avec Docker Compose.
+- Sécuriser les échanges MQTT par authentification et contrôle d'accès.
+- Traiter et normaliser les messages au niveau du Gateway.
+- Stocker les données et permettre leur consultation via une API.
+- Faciliter le déploiement avec Docker Compose.
 
 ## 3. Technologies utilisées
 
 | Technologie | Utilisation |
 |---|---|
-| Python | Simulation des appareils IoT |
-| MQTT | Communication entre les composants |
+| Python | Simulation des appareils et développement du Gateway et des composants de la plateforme |
+| MQTT | Communication entre les composants IoT |
 | Eclipse Mosquitto | Broker MQTT |
-| Node-RED | Traitement des messages et commandes |
-| Dashboard 2.0 | Interface utilisateur |
-| Docker | Conteneurisation |
+| Paho-MQTT | Communication MQTT depuis Python |
+| Node-RED | Réception des messages et transmission de commandes |
+| Node-RED Dashboard 2.0 | Interface de visualisation et de contrôle |
+| SQLite | Stockage des données des équipements |
+| FastAPI | Exposition des données à travers une API REST |
+| Docker | Conteneurisation des services |
 | Docker Compose | Orchestration des services |
-| Git et GitHub | Gestion des versions |
+| Git et GitHub | Gestion des versions et partage du code |
 
-## 4. Architecture
+## 4. Architecture du système
 
 ```mermaid
 flowchart LR
-    A[Lampe] <--> E[Broker MQTT]
-    B[Thermostat] <--> E
-    C[Porte] --> E
-    D[Capteur de mouvement] --> E
-    E <--> F[Node-RED]
-    F <--> G[Dashboard SmartHome]
+    A[Lampe] <--> B[Broker MQTT Mosquitto]
+    C[Thermostat] <--> B
+    D[Porte] <--> B
+    E[Capteur de mouvement] <--> B
+    B <--> F[MQTT Gateway]
+    F <--> G[Node-RED]
+    G <--> H[Dashboard 2.0]
+    F --> I[Platform]
+    I --> J[(SQLite)]
+    J --> K[API FastAPI]
 ```
 
-Cette architecture représente le périmètre des appareils simulés et du tableau de bord.
+Les équipements publient leurs états et événements sur le broker MQTT. Le Gateway reçoit les messages, les valide, applique les traitements prévus et publie les données normalisées. La plateforme assure leur traitement et leur stockage dans SQLite. L'API permet de consulter les données enregistrées. Node-RED communique avec le broker pour la visualisation et le contrôle des équipements.
 
 ## 5. Appareils connectés
 
-| Appareil | Fonctionnalité |
+| Appareil | Fonctionnalité principale |
 |---|---|
-| Lampe | Allumage et extinction |
-| Thermostat | Mesure et réglage de la température |
-| Porte | Détection de l'ouverture et de la fermeture |
-| Capteur de mouvement | Détection de présence |
+| Lampe (`lamp_01`) | État ON/OFF et commande à distance |
+| Thermostat (`thermostat_01`) | Mesure de température et réglage de la température souhaitée |
+| Porte (`door_01`) | Détection de l'ouverture et de la fermeture |
+| Capteur de mouvement (`motion_01`) | Détection de mouvement |
 
 ## 6. Prérequis
 
-- Docker Desktop
-- Docker Compose
-- Git
-- Un navigateur web
+- Docker Desktop avec Docker Compose.
+- Git.
+- Un navigateur web.
 
-## 7. Installation
+## 7. Installation et lancement
 
-### Cloner le dépôt
+### 7.1. Récupérer le projet
 
 ```bash
 git clone https://github.com/IsmailFannakh/SmartHome.git
 cd SmartHome
 ```
 
-### Configurer les variables d'environnement
+### 7.2. Préparer la configuration
 
-Sous PowerShell :
+Si le fichier `.env.example` est présent, créer le fichier local `.env` :
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Modifier le fichier `.env` :
+Compléter les variables nécessaires en respectant les noms d'utilisateurs et les paramètres définis dans la configuration MQTT du projet. Les identifiants doivent correspondre aux comptes déclarés dans le fichier ACL et à la configuration des services.
 
-```env
-MQTT_BROKER=broker
-MQTT_PORT=1883
-ROOM=chambre
-MQTT_USERNAME=smarthome
-MQTT_PASSWORD=CHANGE_ME
-```
+Le fichier `.env` contient des informations de configuration sensibles : il ne doit pas être publié sur GitHub ni transmis avec les livrables. Utiliser uniquement les fichiers d'exemple sans secrets pour documenter la configuration.
 
-Remplacer `CHANGE_ME` par un mot de passe personnel.
+### 7.3. Démarrer les services
 
-### Créer le fichier d'authentification Mosquitto
-
-Depuis la racine du projet, sous PowerShell :
-
-```powershell
-docker run --rm -it --entrypoint mosquitto_passwd -v "${PWD}/mosquitto/config:/mosquitto/config" eclipse-mosquitto:2 -c /mosquitto/config/passwd smarthome
-```
-
-Saisir le même mot de passe que celui défini dans `.env`.
-
-### Démarrer le projet
+Depuis le dossier principal du projet :
 
 ```bash
 docker compose up -d --build
 ```
 
-### Vérifier les services
+### 7.4. Vérifier les conteneurs
 
 ```bash
 docker compose ps
 ```
 
-## 8. Accès à l'interface
+Pour consulter les journaux :
+
+```bash
+docker compose logs
+```
+
+Pour consulter les journaux du Gateway :
+
+```bash
+docker compose logs gateway
+```
+
+Pour consulter les journaux de Node-RED :
+
+```bash
+docker compose logs node-red
+```
+
+## 8. Accès aux interfaces et à l'API
 
 | Service | Adresse |
 |---|---|
-| Éditeur Node-RED | http://localhost:1880 |
-| Dashboard SmartHome | http://localhost:1880/dashboard/page2 |
-| Broker MQTT | localhost:1883 |
+| Éditeur Node-RED | http://localhost:1881/ |
+| Dashboard SmartHome | http://localhost:1881/dashboard/ |
+| API FastAPI | http://localhost:8000/ |
+| Documentation interactive de l'API | http://localhost:8000/docs |
+| Broker MQTT | `localhost:1883` |
 
-Lors de la première installation, ouvrir l'éditeur Node-RED et renseigner les identifiants MQTT dans la configuration du broker :
+Les ports indiqués correspondent à la configuration Docker Compose utilisée pour les tests d'intégration.
 
-- Serveur : `broker`
-- Port : `1883`
-- Nom d'utilisateur : valeur de `MQTT_USERNAME`
-- Mot de passe : valeur de `MQTT_PASSWORD`
+## 9. Communication MQTT
 
-Enregistrer la configuration et cliquer sur Déployer.
+La communication repose sur le modèle Publish/Subscribe. Les équipements publient leurs états et événements sur des topics dédiés. Les composants abonnés reçoivent les messages correspondants à leurs besoins.
 
-## 9. Topics MQTT
+Exemples de topics utilisés :
 
 | Topic | Description |
 |---|---|
 | `home/chambre/lamp/state` | État de la lampe |
 | `home/chambre/lamp/cmd` | Commande de la lampe |
 | `home/chambre/thermostat/state` | État du thermostat |
-| `home/chambre/thermostat/cmd` | Réglage du thermostat |
+| `home/chambre/thermostat/cmd` | Commande ou réglage du thermostat |
 | `home/chambre/door/state` | État de la porte |
-| `home/chambre/motion/state` | Détection de mouvement |
+| `home/chambre/door/event` | Événements de la porte |
+| `home/chambre/motion/state` | État du détecteur de mouvement |
+| `home/chambre/motion/event` | Événements du détecteur de mouvement |
+| `home/gateway/normalized` | Messages normalisés publiés par le Gateway |
+| `home/gateway/command` | Commandes reçues par le Gateway |
 
-## 10. Dashboard
+Le projet utilise notamment QoS 1 pour des échanges nécessitant une livraison au moins une fois. Retain est utilisé pour conserver certains états publiés.
 
-Le tableau de bord contient deux sections principales :
+## 10. Gateway et traitement des données
 
-### Interface SmartHome
+Le MQTT Gateway, développé en Python avec Paho-MQTT, assure les fonctions suivantes :
 
-![Dashboard SmartHome](docs/images/dashboard.png)
+- Connexion au broker et abonnement aux topics des équipements.
+- Validation des messages reçus.
+- Normalisation des données dans une structure commune.
+- Publication des données normalisées.
+- Relais des commandes vers les équipements concernés.
+- Gestion des erreurs et reconnexion au broker.
 
-### Flux Node-RED
+Un traitement Edge Processing est appliqué aux données du thermostat : moyenne mobile, filtrage de valeurs aberrantes et filtrage de changements non significatifs.
 
-![Flux Node-RED](docs/images/node-red-flows.png)
+Un mécanisme Device Shadow est également utilisé pour la lampe et la porte afin de suivre l'état souhaité et l'état réel.
 
+## 11. Sécurité MQTT
 
-### État des appareils
+La configuration MQTT utilise l'authentification des clients et des règles ACL (Access Control List) pour limiter les droits de lecture et d'écriture sur les topics.
 
-- Température actuelle.
-- État de la lampe.
-- État de la porte.
-- Détection de mouvement.
+L'accès anonyme est désactivé. Les comptes MQTT sont séparés selon les composants, par exemple pour les équipements, le Gateway et Node-RED.
 
-### Commandes des appareils
+Les fichiers contenant des mots de passe ou des identifiants locaux, notamment `.env` et les fichiers de credentials Node-RED, ne doivent pas être partagés dans les livrables. Le fichier ACL et les fichiers de configuration non sensibles peuvent être fournis avec le code selon les consignes du projet.
 
-- Interrupteur pour allumer ou éteindre la lampe.
-- Curseur pour régler la température souhaitée entre 10 et 30 °C.
+## 12. Base de données et API
 
-## 11. Sécurité
+Les données reçues par la plateforme sont enregistrées dans une base SQLite. L'API FastAPI permet notamment de consulter les données récentes, l'historique d'un équipement et les statistiques de la porte.
 
-Le projet intègre les mécanismes suivants :
+| Méthode | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Vérifier que l'API fonctionne |
+| GET | `/devices/latest` | Consulter les dernières données reçues |
+| GET | `/devices/{device_id}/history` | Consulter l'historique d'un équipement |
+| GET | `/devices/door_01/statistics` | Consulter les statistiques de la porte |
 
-- Authentification MQTT par identifiant et mot de passe.
-- Désactivation des connexions MQTT anonymes.
-- Gestion des variables d'environnement.
-- Exclusion des fichiers sensibles du dépôt Git.
-- Chiffrement local des identifiants enregistrés par Node-RED.
+La documentation interactive de l'API est accessible à l'adresse `http://localhost:8000/docs` lorsque le service API est démarré.
 
-Limites actuelles : TLS et l'authentification de l'éditeur Node-RED ne sont pas configurés. Le projet est destiné à un environnement local de démonstration.
+## 13. Dashboard
 
-## 12. Tests et maintenance
+Le Dashboard Node-RED Dashboard 2.0 permet de visualiser les informations des équipements et d'effectuer certaines commandes.
 
-Afficher les journaux :
+Les éléments testés comprennent notamment :
 
-```bash
-docker compose logs
-```
+- Affichage de la température.
+- Affichage de l'état de la lampe.
+- Commande ON/OFF de la lampe.
+- Réglage de la température souhaitée.
+- Affichage de l'état de la porte.
+- Affichage des informations du détecteur de mouvement.
 
-Afficher les journaux de Node-RED :
+Les scénarios d'automatisation de présence et d'absence ont été développés et testés pendant le projet. Ils sont désactivés dans la configuration utilisée lors des dernières vérifications.
 
-```bash
-docker compose logs node-red
-```
+## 14. Tests réalisés
 
-Redémarrer les services :
+Les tests d'intégration ont notamment porté sur :
 
-```bash
-docker compose restart
-```
+- La connexion des équipements au broker MQTT.
+- La réception et la normalisation des messages par le Gateway.
+- Le filtrage Edge Processing.
+- L'authentification MQTT et les permissions ACL.
+- Le relais des commandes et le Device Shadow.
+- La reconnexion du Gateway après une interruption du broker.
+- Le contrôle de la lampe et le réglage du thermostat depuis le Dashboard.
+- L'enregistrement des données dans SQLite et leur consultation via l'API.
 
-Arrêter le projet :
+La consultation de `/devices/latest` a confirmé la présence des quatre équipements : `lamp_01`, `thermostat_01`, `motion_01` et `door_01`.
 
-```bash
-docker compose down
-```
+## 15. Répartition des responsabilités
 
-Attention : ne pas utiliser `docker compose down -v` si les données enregistrées doivent être conservées.
+| Membre | Nom | Responsabilités principales |
+|---|---|---|
+| A | Ismail | Simulation des appareils IoT |
+| B | Ikhlasse | Communication MQTT, Gateway, Edge Processing et Device Shadow |
+| C | Riame | Plateforme, règles de traitement et base de données / API |
+| D | Nouhaila | Dashboard, intégration Docker, sécurité et documentation / tests |
 
-## 13. Répartition des responsabilités
-
-| Rôle | Responsabilité |
-|---|---|
-| A | Simulation des appareils IoT |
-| B | Edge Gateway, MQTT et Device Shadow |
-| C | Plateforme, règles et base de données |
-| D | Dashboard, Docker, sécurité, documentation et tests |
-
-## 14. Perspectives d'amélioration
+## 16. Perspectives d'amélioration
 
 - Sécurisation des communications avec TLS.
-- Authentification des utilisateurs du Dashboard.
-- Historique et visualisation des données.
-- Notifications et alertes automatiques.
-- Amélioration de l'automatisation des appareils.
+- Mise en place d'une authentification des utilisateurs du Dashboard.
+- Amélioration de l'historique et de la visualisation des données.
+- Ajout de notifications et d'alertes automatiques.
+- Extension des scénarios d'automatisation.
 
-## 15. Conclusion
+## 17. Conclusion
 
-SmartHome illustre le fonctionnement d'un système IoT à travers la simulation d'appareils connectés, la communication MQTT, la supervision en temps réel et le déploiement conteneurisé.
+SmartHome illustre la mise en œuvre d'un système IoT intégrant la simulation d'appareils connectés, la communication MQTT, le traitement des données, le stockage, la visualisation et le contrôle à distance. L'utilisation de Docker Compose facilite le lancement et l'intégration des différents services.
