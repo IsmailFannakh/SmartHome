@@ -46,3 +46,7 @@ flows-live-check.json
 docker-compose-before-final-backup.yml
 node-red/flows-before-final-backup.json
 node-red/flows-live-final.json
+
+# Grafana local backups
+docker-compose-before-grafana.yml
+grafana-data-backup.tar.gz

@@ -1,0 +1,11 @@
+﻿apiVersion: 1
+
+datasources:
+  - name: frser-sqlite-datasource
+    uid: eg770ivi3o9a8c
+    type: frser-sqlite-datasource
+    access: proxy
+    isDefault: true
+    editable: true
+    jsonData:
+      path: /var/lib/grafana/smarthome/smarthome.db

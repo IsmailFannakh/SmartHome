@@ -1,4 +1,4 @@
-services:
+﻿services:
   broker:
     image: eclipse-mosquitto:2
     container_name: smarthome-broker
@@ -148,6 +148,23 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  grafana:
+    image: grafana/grafana:latest
+    container_name: smarthome-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_INSTALL_PLUGINS: frser-sqlite-datasource
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./database:/var/lib/grafana/smarthome:ro
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - platform
+    restart: unless-stopped
+
 volumes:
   node_red_data:
     name: smarthome_node_red_project_data
+  grafana_data:
