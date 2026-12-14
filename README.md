@@ -31,6 +31,7 @@ Le déploiement des différents services est organisé avec Docker Compose.
 | Node-RED Dashboard 2.0 | Interface de visualisation et de contrôle |
 | SQLite | Stockage des données des équipements |
 | FastAPI | Exposition des données à travers une API REST |
+| Grafana | Visualisation et monitoring des données IoT depuis SQLite |
 | Docker | Conteneurisation des services |
 | Docker Compose | Orchestration des services |
 | Git et GitHub | Gestion des versions et partage du code |
@@ -49,6 +50,7 @@ flowchart LR
     F --> I[Platform]
     I --> J[(SQLite)]
     J --> K[API FastAPI]
+    J --> L[Grafana]
 ```
 
 Les équipements publient leurs états et événements sur le broker MQTT. Le Gateway reçoit les messages, les valide, applique les traitements prévus et publie les données normalisées. La plateforme assure leur traitement et leur stockage dans SQLite. L'API permet de consulter les données enregistrées. Node-RED communique avec le broker pour la visualisation et le contrôle des équipements.
@@ -129,6 +131,7 @@ docker compose logs node-red
 | Dashboard SmartHome | http://localhost:1881/dashboard/ |
 | API FastAPI | http://localhost:8000/ |
 | Documentation interactive de l'API | http://localhost:8000/docs |
+| Grafana - Monitoring | http://localhost:3000 |
 | Broker MQTT | `localhost:1883` |
 
 Les ports indiqués correspondent à la configuration Docker Compose utilisée pour les tests d'intégration.
@@ -204,6 +207,19 @@ Les éléments testés comprennent notamment :
 - Affichage des informations du détecteur de mouvement.
 
 Les scénarios d'automatisation de présence et d'absence ont été développés et testés pendant le projet. Ils sont désactivés dans la configuration utilisée lors des dernières vérifications.
+
+### Monitoring avec Grafana
+
+Grafana complète le Dashboard Node-RED avec des tableaux de bord dédiés au suivi et à l'analyse des données enregistrées dans SQLite. La base de données est montée dans le conteneur Grafana en lecture seule.
+
+Trois dashboards sont disponibles :
+- **Temperature Evolution** : évolution de la température dans le temps.
+- **Current Temperature** : consultation de la température actuelle.
+- **Messages per Device** : répartition des messages par appareil.
+
+Les dashboards et la source de données SQLite sont configurés par provisioning à partir des fichiers du dossier `grafana/`.
+
+Pour accéder à Grafana après le démarrage des services Docker Compose, ouvrir : `http://localhost:3000`.
 
 ## 14. Tests réalisés
 
